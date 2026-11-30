@@ -79,7 +79,7 @@ Create an empty repository on github.com (private is fine), then in this folder:
 ```bash
 git init && git add . && git commit -m "Sensor anomaly detector"
 git branch -M main
-git remote add origin https://github.com/najzdev/sensor-anomaly.git
+git remote add origin https://github.com/username/sensor-anomaly.git
 git push -u origin main
 ```
 
