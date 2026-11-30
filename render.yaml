@@ -10,6 +10,8 @@ services:
     envVars:
       - key: MONGODB_URI            # from MongoDB Atlas -> Connect -> Drivers
         sync: false
+      - key: MONGODB_DB
+        value: sensor
       - key: QSTASH_CURRENT_SIGNING_KEY   # from Upstash console -> QStash
         sync: false
       - key: QSTASH_NEXT_SIGNING_KEY
