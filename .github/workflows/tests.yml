@@ -1,0 +1,27 @@
+# CI: run the unit tests on every push and pull request.
+# Render (CD) redeploys from main; with "Auto-Deploy: After CI Checks Pass"
+# enabled in Render, a push whose tests fail is never deployed.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"   # same as service/Dockerfile
+          cache: pip
+          cache-dependency-path: service/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r service/requirements.txt pytest mongomock
+
+      - name: Run tests
+        run: pytest -v tests

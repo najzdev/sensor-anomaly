@@ -66,9 +66,9 @@
 
 <main>
   <section class="kpis">
-    <div class="card kpi"><div class="label">Readings received</div><div class="value" id="k-readings">–</div><div class="hint">stored in <span class="mono">readings</span></div></div>
-    <div class="card kpi alerts"><div class="label">Unique alerts</div><div class="value" id="k-alerts">–</div><div class="hint">stored in <span class="mono">alerts</span></div></div>
-    <div class="card kpi dups"><div class="label">Duplicates ignored</div><div class="value" id="k-dups">–</div><div class="hint">republished events blocked</div></div>
+    <div class="card kpi"><div class="label">Readings received</div><div class="value" id="k-readings">0</div><div class="hint">stored in <span class="mono">readings</span></div></div>
+    <div class="card kpi alerts"><div class="label">Unique alerts</div><div class="value" id="k-alerts">0</div><div class="hint">stored in <span class="mono">alerts</span></div></div>
+    <div class="card kpi dups"><div class="label">Duplicates ignored</div><div class="value" id="k-dups">0</div><div class="hint">republished events blocked</div></div>
     <div class="card kpi thr"><div class="label">Threshold</div><div class="value" id="k-thr">{{ threshold }}°C</div><div class="hint" id="k-crit">critical above …</div></div>
   </section>
 
@@ -80,7 +80,7 @@
     <div class="card">
       <h2>Latest value per sensor</h2>
       <div class="sensors" id="sensors"><div class="empty">Waiting for data…</div></div>
-      <div class="proof">💡 <b>Idempotency:</b> alert document <span class="mono">_id</span> = <span class="mono">event_id</span>, written with <span class="mono">insert_one()</span>. A republished event cannot create a 2nd alert — it only increments <span class="mono">duplicates_ignored</span>.</div>
+      <div class="proof">💡 <b>Idempotency:</b> alert document <span class="mono">_id</span> = <span class="mono">event_id</span>, written with <span class="mono">insert_one()</span>. A republished event cannot create a 2nd alert; it only increments <span class="mono">duplicates_ignored</span>.</div>
     </div>
   </section>
 
@@ -88,7 +88,7 @@
     <h2>🚨 Alerts (MongoDB <span class="mono">alerts</span> collection)</h2>
     <table>
       <thead><tr><th>Severity</th><th>Sensor</th><th>Temp</th><th>Event ID</th><th>Created</th><th>Duplicates ignored</th></tr></thead>
-      <tbody id="alerts"><tr><td colspan="6" class="empty">No alerts yet — run the simulator 🚀</td></tr></tbody>
+      <tbody id="alerts"><tr><td colspan="6" class="empty">No alerts yet. Run the simulator 🚀</td></tr></tbody>
     </table>
   </section>
 </main>
