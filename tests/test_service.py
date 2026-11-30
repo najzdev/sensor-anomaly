@@ -124,6 +124,8 @@ def test_summary_endpoint(db, client):
         {"sensor_id": "s", "temperature": 40},  # missing event_id
         {"event_id": "e", "sensor_id": "s", "temperature": "hot"},  # not a number
         {"event_id": "a/b", "sensor_id": "s", "temperature": 40},  # invalid id
+        '{"event_id": "e", "sensor_id": "s", "temperature": NaN}',  # not finite
+        '{"event_id": "e", "sensor_id": "s", "temperature": Infinity}',  # not finite
         "this is not json",
     ],
 )

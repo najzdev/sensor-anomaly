@@ -51,6 +51,7 @@ class Publisher:
     def __init__(self, args):
         self.ingest_url = args.service_url.rstrip("/") + "/ingest"
         self.direct = args.direct
+        self.threshold = args.threshold
         self.session = requests.Session()
         if self.direct:
             self.url = self.ingest_url
@@ -83,7 +84,7 @@ class Publisher:
 
 def publish(publisher, reading, note=""):
     msg_id = publisher.send(reading)
-    color = RED if reading["temperature"] > 30 else GREEN
+    color = RED if reading["temperature"] > publisher.threshold else GREEN
     print(
         f"{CYAN}{reading['sensor_id']:<10}{RESET} {color}{reading['temperature']:6.2f}°C{RESET}  "
         f"event={reading['event_id']}  msg={msg_id} {note}"
@@ -143,6 +144,12 @@ def main():
     p.add_argument("--sensors", type=int, default=3)
     p.add_argument("--count", type=int, default=60, help="total readings (0 = forever)")
     p.add_argument("--interval", type=float, default=1.0, help="seconds between rounds")
+    p.add_argument(
+        "--threshold",
+        type=float,
+        default=float(os.environ.get("TEMP_THRESHOLD", "30")),
+        help="temperature shown in red above this value (or $TEMP_THRESHOLD)",
+    )
     p.add_argument("--anomaly-rate", type=float, default=0.15)
     p.add_argument("--duplicate-rate", type=float, default=0.3, help="chance a spike is republished")
     p.add_argument("--duplicate-demo", action="store_true", help="publish one hot event several times")

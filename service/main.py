@@ -19,6 +19,7 @@ import base64
 import hashlib
 import json
 import logging
+import math
 import os
 from datetime import datetime, timezone
 
@@ -76,6 +77,9 @@ def validate_reading(data):
     temp = data.get("temperature")
     if isinstance(temp, bool) or not isinstance(temp, (int, float)):
         raise InvalidReading("'temperature' must be a number")
+    if not math.isfinite(temp):
+        # json.loads accepts NaN / Infinity, which would break sorting and alerts.
+        raise InvalidReading("'temperature' must be a finite number")
     return {
         "event_id": data["event_id"].strip(),
         "sensor_id": data["sensor_id"].strip(),
@@ -201,7 +205,7 @@ def dashboard():
 
 @app.get("/healthz")
 def healthz():
-    return jsonify(status="ok", threshold=TEMP_THRESHOLD)
+    return jsonify(status="ok", threshold=TEMP_THRESHOLD, critical_at=TEMP_THRESHOLD + CRITICAL_MARGIN)
 
 
 @app.get("/api/summary")
