@@ -1,0 +1,20 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo.
+services:
+  - type: web
+    name: sensor-anomaly
+    runtime: docker
+    plan: free
+    dockerfilePath: ./service/Dockerfile
+    dockerContext: ./service
+    healthCheckPath: /healthz
+    envVars:
+      - key: MONGODB_URI            # from MongoDB Atlas -> Connect -> Drivers
+        sync: false
+      - key: QSTASH_CURRENT_SIGNING_KEY   # from Upstash console -> QStash
+        sync: false
+      - key: QSTASH_NEXT_SIGNING_KEY
+        sync: false
+      - key: VERIFY_PUSH_AUTH
+        value: "true"
+      - key: TEMP_THRESHOLD
+        value: "30"

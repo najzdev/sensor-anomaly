@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor Anomaly Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#121a33; --panel2:#18213f; --line:#24305a;
+    --text:#e7ecff; --muted:#8e9bc7; --accent:#5b8cff;
+    --ok:#2fd18b; --warn:#ffb020; --crit:#ff4d6d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,#1b2a66 0%,transparent 60%),var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;padding:28px 40px 8px;flex-wrap:wrap;gap:12px}
+  h1{margin:0;font-size:24px;letter-spacing:-.02em}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);font-size:14px;margin-top:4px}
+  .stack{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:12px;padding:6px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+  .live{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ok)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(47,209,139,.7);animation:pulse 1.6s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 10px rgba(47,209,139,0)}100%{box-shadow:0 0 0 0 rgba(47,209,139,0)}}
+  main{padding:16px 40px 40px;display:grid;gap:20px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .card{background:linear-gradient(180deg,var(--panel),#0f1630);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .kpi .label{color:var(--muted);font-size:13px}
+  .kpi .value{font-size:34px;font-weight:700;margin-top:6px;letter-spacing:-.02em}
+  .kpi .hint{color:var(--muted);font-size:12px;margin-top:4px}
+  .kpi.alerts .value{color:var(--crit)} .kpi.dups .value{color:var(--warn)} .kpi.thr .value{color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:20px}
+  .card h2{margin:0 0 14px;font-size:15px;font-weight:600}
+  .chartwrap{height:320px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:500;padding:8px 6px;border-bottom:1px solid var(--line)}
+  td{padding:9px 6px;border-bottom:1px solid #1c2647}
+  .mono{font-family:"JetBrains Mono",monospace;font-size:12px}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px}
+  .WARNING{background:rgba(255,176,32,.15);color:var(--warn)}
+  .CRITICAL{background:rgba(255,77,109,.15);color:var(--crit)}
+  .dupe{color:var(--warn);font-weight:600}
+  .empty{color:var(--muted);text-align:center;padding:30px}
+  .sensors{display:grid;gap:10px}
+  .sensor{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px}
+  .sensor .t{font-size:22px;font-weight:700}
+  .t.hot{color:var(--crit)} .t.ok{color:var(--ok)}
+  .proof{border-left:3px solid var(--warn);padding:10px 14px;background:rgba(255,176,32,.06);border-radius:8px;font-size:13px;color:#ffd99a;margin-top:14px}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding-bottom:24px}
+  @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}main,header{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🌡️ Sensor <span>Anomaly</span> Detector</h1>
+    <div class="sub">Simulator → QStash → Render → MongoDB Atlas · exactly one alert per event</div>
+  </div>
+  <div class="stack">
+    <span class="chip">QStash</span><span class="chip">Render</span><span class="chip">MongoDB Atlas</span>
+    <span class="live"><span class="dot"></span><span id="updated">connecting…</span></span>
+  </div>
+</header>
+
+<main>
+  <section class="kpis">
+    <div class="card kpi"><div class="label">Readings received</div><div class="value" id="k-readings">–</div><div class="hint">stored in <span class="mono">readings</span></div></div>
+    <div class="card kpi alerts"><div class="label">Unique alerts</div><div class="value" id="k-alerts">–</div><div class="hint">stored in <span class="mono">alerts</span></div></div>
+    <div class="card kpi dups"><div class="label">Duplicates ignored</div><div class="value" id="k-dups">–</div><div class="hint">republished events blocked</div></div>
+    <div class="card kpi thr"><div class="label">Threshold</div><div class="value" id="k-thr">{{ threshold }}°C</div><div class="hint" id="k-crit">critical above …</div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Live temperature per sensor</h2>
+      <div class="chartwrap"><canvas id="chart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Latest value per sensor</h2>
+      <div class="sensors" id="sensors"><div class="empty">Waiting for data…</div></div>
+      <div class="proof">💡 <b>Idempotency:</b> alert document <span class="mono">_id</span> = <span class="mono">event_id</span>, written with <span class="mono">insert_one()</span>. A republished event cannot create a 2nd alert — it only increments <span class="mono">duplicates_ignored</span>.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🚨 Alerts (MongoDB <span class="mono">alerts</span> collection)</h2>
+    <table>
+      <thead><tr><th>Severity</th><th>Sensor</th><th>Temp</th><th>Event ID</th><th>Created</th><th>Duplicates ignored</th></tr></thead>
+      <tbody id="alerts"><tr><td colspan="6" class="empty">No alerts yet — run the simulator 🚀</td></tr></tbody>
+    </table>
+  </section>
+</main>
+<footer>Cloud Computing project · Upstash QStash · Render · MongoDB Atlas</footer>
+
+<script>
+const COLORS = ["#5b8cff","#2fd18b","#c084fc","#22d3ee","#f472b6","#facc15"];
+let chart;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtTime = iso => { const d = new Date(iso); return isNaN(d) ? esc(iso) : d.toLocaleTimeString(); };
+
+function initChart(threshold){
+  if (!window.Chart) return;  // page still works without the chart library
+  Chart.defaults.color = "#8e9bc7"; Chart.defaults.font.family = "Inter";
+  chart = new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: { datasets: [] },
+    options: {
+      animation: false, maintainAspectRatio: false, parsing: false,
+      interaction: { mode: "nearest", intersect: false },
+      scales: {
+        x: { type: "linear", ticks: { callback: v => new Date(v).toLocaleTimeString() }, grid: { color: "#1c2647" } },
+        y: { title: { display: true, text: "°C" }, grid: { color: "#1c2647" } }
+      },
+      plugins: { legend: { position: "bottom" },
+        tooltip: { callbacks: { title: i => new Date(i[0].parsed.x).toLocaleTimeString() } } }
+    }
+  });
+}
+
+function render(d){
+  document.getElementById("k-readings").textContent = d.readings_count;
+  document.getElementById("k-alerts").textContent = d.alerts_count;
+  document.getElementById("k-dups").textContent = d.duplicates_ignored;
+  document.getElementById("k-thr").textContent = d.threshold + "°C";
+  document.getElementById("k-crit").textContent = "critical above " + d.critical_at + "°C";
+
+  // chart: one line per sensor + threshold line
+  const bySensor = {};
+  d.readings.forEach(r => (bySensor[r.sensor_id] ??= []).push({ x: new Date(r.timestamp).getTime(), y: r.temperature }));
+  const names = Object.keys(bySensor).sort();
+  const xs = d.readings.map(r => new Date(r.timestamp).getTime());
+  const ds = names.map((n, i) => ({ label: n, data: bySensor[n].sort((a,b)=>a.x-b.x), borderColor: COLORS[i % COLORS.length],
+    backgroundColor: COLORS[i % COLORS.length], borderWidth: 2, pointRadius: 2, tension: .3 }));
+  if (xs.length) ds.push({ label: "Threshold", data: [{x: Math.min(...xs), y: d.threshold}, {x: Math.max(...xs), y: d.threshold}],
+    borderColor: "#ff4d6d", borderDash: [6,6], borderWidth: 2, pointRadius: 0 });
+  if (chart) { chart.data.datasets = ds; chart.update(); }
+
+  // latest per sensor
+  const sensorsEl = document.getElementById("sensors");
+  if (names.length) sensorsEl.innerHTML = names.map(n => {
+    const last = bySensor[n][bySensor[n].length - 1];
+    const hot = last.y > d.threshold;
+    return `<div class="sensor"><div><b>${esc(n)}</b><div class="sub">${fmtTime(last.x)}</div></div>
+            <div class="t ${hot ? "hot" : "ok"}">${last.y.toFixed(1)}°C</div></div>`;
+  }).join("");
+
+  // alerts table
+  const tbody = document.getElementById("alerts");
+  if (d.alerts.length) tbody.innerHTML = d.alerts.map(a => `
+    <tr><td><span class="badge ${esc(a.severity)}">${esc(a.severity)}</span></td>
+        <td>${esc(a.sensor_id)}</td><td><b>${Number(a.temperature).toFixed(1)}°C</b></td>
+        <td class="mono">${esc(a.event_id)}</td><td>${fmtTime(a.created_at)}</td>
+        <td class="${a.duplicates_ignored ? "dupe" : ""}">${a.duplicates_ignored ? "×" + a.duplicates_ignored + " blocked" : "0"}</td></tr>`).join("");
+}
+
+async function refresh(){
+  try {
+    const r = await fetch("/api/summary"); if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+    document.getElementById("updated").textContent = "live · " + new Date().toLocaleTimeString();
+  } catch (e) { document.getElementById("updated").textContent = "reconnecting…"; }
+}
+initChart({{ threshold }});
+refresh(); setInterval(refresh, 3000);
+</script>
+</body>
+</html>
