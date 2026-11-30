@@ -1,4 +1,4 @@
-# 🌡️ Sensor Anomaly Detector — Upstash QStash · Render · MongoDB Atlas
+# 🌡️ Sensor Anomaly Detector: Upstash QStash · Render · MongoDB Atlas
 
 A simulator publishes temperature readings to a **QStash** message queue. QStash pushes each one to a
 web service on **Render**, which stores it in **MongoDB Atlas** and records an **alert** when the
@@ -211,8 +211,8 @@ sensor-anomaly/
 | `TEMP_THRESHOLD` | `30` | Alert threshold in °C |
 | `CRITICAL_MARGIN` | `10` | Degrees above the threshold that count as CRITICAL |
 | `VERIFY_PUSH_AUTH` | `true` (in render.yaml) | Verify the QStash signature |
-| `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | – | Keys used to verify the signature |
-| `PUBLIC_INGEST_URL` | – (optional) | If set, the token must be for exactly this URL, e.g. `https://…onrender.com/ingest` |
+| `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | none | Keys used to verify the signature |
+| `PUBLIC_INGEST_URL` | none (optional) | If set, the token must be for exactly this URL, e.g. `https://…onrender.com/ingest` |
 
 Change the threshold: Render → your service → **Environment** → edit `TEMP_THRESHOLD` → Save (it restarts automatically).
 
