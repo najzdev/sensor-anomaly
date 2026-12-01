@@ -228,3 +228,12 @@ Change the threshold: Render → your service → **Environment** → edit `TEMP
 | `bad auth : authentication failed` | Wrong user/password in `MONGODB_URI` (special characters in the password must be URL-encoded) |
 | First request is very slow | Render free tier was asleep; wait ~1 minute |
 | You want to see raw data | Atlas → Browse Collections → `sensors` → `readings` / `alerts` |
+
+
+## 👥 Team
+
+| | |
+| --- | --- |
+| 🎓 **Supervisors** | Prof. Ayoub Ellahyani |
+| 🧑‍💻 **Team** | Hamza Labbaalli · Abdelouahed Idboubrik · Yassine Maarouf · Soumaya Iddaha |
+| 🧪 **Lab** | NAJZ Dev - Hamza Labbaalli Lab |
